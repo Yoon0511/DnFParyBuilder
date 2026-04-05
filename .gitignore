@@ -1,0 +1,14 @@
+# 의존성 파일 (용량이 너무 커서 올리면 안 됨)
+node_modules/
+
+# 빌드 결과물 (배포 시 서버에서 새로 만듦)
+.next/
+out/
+build/
+
+# 보안 관련 (API 키 등)
+.env
+.env.local
+
+# 운영체제 쓰레기 파일
+.DS_Store
