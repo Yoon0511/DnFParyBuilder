@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useDundamStore } from '../../hooks/useDundamStore';
 import { JsonParseResult } from '../../types/adventure';
 import JsonInputPanel from '../../components/JsonInputPanel';
 import AdventureDashboard from '../../components/AdventureDashboard';
+import DundamCrawler from '../../components/DundamCrawler';
 
 export default function AdventurePage() {
   const {
@@ -53,6 +55,36 @@ export default function AdventurePage() {
   return (
     <div className="min-h-screen bg-gray-100 py-8">
       <div className="max-w-6xl mx-auto px-4">
+        {/* 네비게이션 바 */}
+        <nav className="mb-6">
+          <div className="flex justify-center space-x-4">
+            <Link 
+              href="/"
+              className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+            >
+              🏠 홈
+            </Link>
+            <Link 
+              href="/adventure"
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              📥 모험단 관리
+            </Link>
+            <Link 
+              href="/party"
+              className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
+            >
+              👥 파티 빌더
+            </Link>
+            <Link 
+              href="/parties"
+              className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+            >
+              📋 파티 목록
+            </Link>
+          </div>
+        </nav>
+
         {/* 헤더 */}
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-gray-800 mb-2">던담 모험단 데이터 관리</h1>
@@ -113,6 +145,9 @@ export default function AdventurePage() {
 
         {/* 데이터 입력 패널 */}
         <JsonInputPanel onDataProcessed={handleDataProcessed} />
+
+        {/* 던담 크롤러 */}
+        <DundamCrawler />
 
         {/* 모험단 목록 */}
         <div className="mt-8">

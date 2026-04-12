@@ -37,6 +37,7 @@ export interface ProcessedCharacter {
   isBuffer: boolean;
   value: number; // damageValue 또는 buffValue
   server?: string;
+  adventureName?: string; // 모험단 이름 추가
 }
 
 // 모험단 데이터 구조

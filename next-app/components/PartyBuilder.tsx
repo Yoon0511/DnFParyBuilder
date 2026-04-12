@@ -14,7 +14,7 @@ export default function PartyBuilder({ onAddParty, allCharacters }: PartyBuilder
   const [formData, setFormData] = useState<PartySettings>({
     name: '',
     minFame: 50000,
-    targetDps: 2000000000 // 2000억
+    targetDps: 2000 // 2000억
   });
 
   // 폼 제출 핸들러
@@ -26,13 +26,19 @@ export default function PartyBuilder({ onAddParty, allCharacters }: PartyBuilder
       return;
     }
 
-    onAddParty(formData);
+    // 목표 딜량을 억 단위에서 실제 값으로 변환
+    const actualTargetDps = formData.targetDps * 100000000;
+
+    onAddParty({
+      ...formData,
+      targetDps: actualTargetDps
+    });
     
     // 폼 초기화
     setFormData({
       name: '',
       minFame: 50000,
-      targetDps: 2000000000
+      targetDps: 2000
     });
     setIsOpen(false);
   };
@@ -53,8 +59,8 @@ export default function PartyBuilder({ onAddParty, allCharacters }: PartyBuilder
     
     const avgDps = allCharacters.filter(char => !char.isBuffer).length > 0
       ? Math.round(allCharacters.filter(char => !char.isBuffer).reduce((sum, char) => sum + char.value, 0) / 
-          allCharacters.filter(char => !char.isBuffer).length * 3)
-      : 2000000000;
+          allCharacters.filter(char => !char.isBuffer).length * 3 / 100000000)
+      : 2000;
 
     return { avgFame, avgDps };
   };
@@ -102,7 +108,6 @@ export default function PartyBuilder({ onAddParty, allCharacters }: PartyBuilder
                 type="number"
                 value={formData.minFame}
                 onChange={(e) => handleInputChange('minFame', parseInt(e.target.value) || 0)}
-                min="0"
                 step="1000"
                 className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
@@ -122,15 +127,14 @@ export default function PartyBuilder({ onAddParty, allCharacters }: PartyBuilder
           {/* 목표 딜량 */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              목표 딜량 합계
+              목표 딜량 합계 (억 단위)
             </label>
             <div className="flex gap-2">
               <input
                 type="number"
                 value={formData.targetDps}
                 onChange={(e) => handleInputChange('targetDps', parseInt(e.target.value) || 0)}
-                min="0"
-                step="100000000"
+                step="100"
                 className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
               <button
@@ -138,11 +142,11 @@ export default function PartyBuilder({ onAddParty, allCharacters }: PartyBuilder
                 onClick={() => handleInputChange('targetDps', avgDps)}
                 className="px-3 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 transition-colors text-sm"
               >
-                추천값 ({(avgDps / 100000000).toFixed(0)}억)
+                추천값 ({avgDps}억)
               </button>
             </div>
             <div className="text-xs text-gray-500 mt-1">
-              3인 딜러의 목표 딜량 합계 (예: 2000000000 = 2000억)
+              딜러들의 목표 딜량 합계 (억 단위로 입력, 예: 2000 = 2000억)
             </div>
           </div>
 
@@ -152,8 +156,8 @@ export default function PartyBuilder({ onAddParty, allCharacters }: PartyBuilder
             <div className="text-sm text-gray-600 space-y-1">
               <div>• 이름: {formData.name || '(미입력)'}</div>
               <div>• 최소 명성: {formData.minFame.toLocaleString()} 이상</div>
-              <div>• 목표 딜량: {(formData.targetDps / 100000000).toFixed(0)}억</div>
-              <div>• 구성: 딜러 3명 + 버퍼 1명</div>
+              <div>• 목표 딜량: {formData.targetDps}억</div>
+              <div>• 구성: 딜러 2명 + 버퍼 1명 + 공석 1명</div>
             </div>
           </div>
 

@@ -7,21 +7,25 @@ import PartySlot from './PartySlot';
 interface PartyDashboardProps {
   party: Party;
   onAutoFill: () => void;
+  onAutoFillAdvanced?: () => void;
   onDelete: () => void;
   onUpdateSlot: (slotId: string, character: any) => void;
   onRemoveCharacter: (slotId: string) => void;
   isSelected?: boolean;
   onSelect?: () => void;
+  onAutoFillWithLearning?: () => void;
 }
 
 export default function PartyDashboard({ 
   party, 
   onAutoFill, 
+  onAutoFillAdvanced,
   onDelete, 
   onUpdateSlot, 
   onRemoveCharacter,
   isSelected = false,
-  onSelect
+  onSelect,
+  onAutoFillWithLearning
 }: PartyDashboardProps) {
   const [isExpanded, setIsExpanded] = useState(true);
 
@@ -75,9 +79,28 @@ export default function PartyDashboard({
           <button
             onClick={onAutoFill}
             className="px-3 py-1 text-sm bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors"
+            title="기본 자동 구성"
           >
-            자동 구성
+            🔧 자동 구성
           </button>
+          {onAutoFillAdvanced && (
+            <button
+              onClick={onAutoFillAdvanced}
+              className="px-3 py-1 text-sm bg-orange-500 text-white rounded hover:bg-orange-600 transition-colors"
+              title="게임 데이터 학습 기반 자동 구성"
+            >
+              🎮 게임 데이터
+            </button>
+          )}
+          {onAutoFillWithLearning && (
+            <button
+              onClick={onAutoFillWithLearning}
+              className="px-3 py-1 text-sm bg-gradient-to-r from-purple-500 to-blue-500 text-white rounded hover:from-purple-600 hover:to-blue-600 transition-colors"
+              title="저장된 파티 패턴 학습을 기반으로 구성"
+            >
+              📚 학습 기반
+            </button>
+          )}
           <button
             onClick={onDelete}
             className="px-3 py-1 text-sm bg-red-500 text-white rounded hover:bg-red-600 transition-colors"

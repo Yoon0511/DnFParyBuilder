@@ -88,7 +88,8 @@ export function normalizeCharacter(char: RawDundamCharacter): ProcessedCharacter
     fame: char.fame,
     isBuffer,
     value,
-    server: char.server
+    server: char.server,
+    adventureName: char.adventrueName // 모험단 이름 추가
   };
 }
 

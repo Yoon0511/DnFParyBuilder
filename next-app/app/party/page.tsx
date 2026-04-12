@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useCallback } from 'react';
+import Link from 'next/link';
 import { useDundamStore } from '../../hooks/useDundamStore';
 import { usePartyManager } from '../../hooks/usePartyManager';
 import { PartySettings, PartyCompositionResult } from '../../types/party';
@@ -10,6 +11,7 @@ import { ProcessedCharacter } from '../../types/adventure';
 import PartyBuilder from '../../components/PartyBuilder';
 import CharacterPool from '../../components/CharacterPool';
 import PartyDashboard from '../../components/PartyDashboard';
+import PartyLearnerPanel from '../../components/PartyLearnerPanel';
 
 export default function PartyPage() {
   const { allCharacters, adventureStore } = useDundamStore();
@@ -20,15 +22,21 @@ export default function PartyPage() {
     addParty,
     deleteParty,
     autoFillParty,
+    autoFillPartyAdvanced,
     handleCharacterDrop,
     removeCharacterFromSlot,
     setSelectedPartyId,
     getPartyStats,
-    getAvailableCharacters
+    getAvailableCharacters,
+    getLearnedRecommendation,
+    getPartyDiversity,
+    getPartyPatterns,
+    autoFillPartyWithLearning
   } = usePartyManager(allCharacters);
 
   const [autoFillResult, setAutoFillResult] = useState<PartyCompositionResult | null>(null);
   const [showResult, setShowResult] = useState(false);
+  const [isApplyingLearned, setIsApplyingLearned] = useState(false);
 
   // 사용된 캐릭터 집합
   const usedCharacters = new Set<string>();
@@ -55,6 +63,27 @@ export default function PartyPage() {
     setTimeout(() => setShowResult(false), 3000);
   }, [autoFillParty]);
 
+  // 학습 기반 자동 파티 구성 핸들러
+  const handleAutoFillWithLearning = useCallback(async (partyId: string) => {
+    setIsApplyingLearned(true);
+    try {
+      const result = autoFillPartyWithLearning(partyId);
+      setAutoFillResult(result);
+      setShowResult(true);
+      setTimeout(() => setShowResult(false), 3000);
+    } finally {
+      setIsApplyingLearned(false);
+    }
+  }, [autoFillPartyWithLearning]);
+
+  // 게임 데이터 기반 자동 파티 구성 핸들러
+  const handleAutoFillAdvanced = useCallback(async (partyId: string) => {
+    const result = autoFillPartyAdvanced(partyId);
+    setAutoFillResult(result);
+    setShowResult(true);
+    setTimeout(() => setShowResult(false), 3000);
+  }, [autoFillPartyAdvanced]);
+
   // 슬롯 업데이트 핸들러
   const handleUpdateSlot = useCallback((partyId: string, slotId: string, character: ProcessedCharacter) => {
     handleCharacterDrop(character, partyId, slotId);
@@ -77,6 +106,36 @@ export default function PartyPage() {
   return (
     <div className="min-h-screen bg-gray-100 py-8">
       <div className="max-w-7xl mx-auto px-4">
+        {/* 네비게이션 바 */}
+        <nav className="mb-6">
+          <div className="flex justify-center space-x-4">
+            <Link 
+              href="/"
+              className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+            >
+              🏠 홈
+            </Link>
+            <Link 
+              href="/adventure"
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              📥 모험단 관리
+            </Link>
+            <Link 
+              href="/party"
+              className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
+            >
+              👥 파티 빌더
+            </Link>
+            <Link 
+              href="/parties"
+              className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+            >
+              📋 파티 목록
+            </Link>
+          </div>
+        </nav>
+
         {/* 헤더 */}
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-gray-800 mb-2">던담 파티 빌더</h1>
@@ -135,6 +194,19 @@ export default function PartyPage() {
           </div>
         </div>
 
+        {/* 학습 기반 추천 섹션 */}
+        {selectedParty && (
+          <div className="mb-8">
+            <PartyLearnerPanel
+              recommendation={getLearnedRecommendation(selectedParty.settings)}
+              diversity={getPartyDiversity()}
+              patterns={getPartyPatterns()}
+              onApplyRecommendation={() => handleAutoFillWithLearning(selectedParty.id)}
+              isLoading={isApplyingLearned}
+            />
+          </div>
+        )}
+
         {/* 메인 컨텐츠 */}
         <div className="grid lg:grid-cols-3 gap-8">
           {/* 좌측: 캐릭터 풀 */}
@@ -172,7 +244,7 @@ export default function PartyPage() {
                   <h3 className="text-xl font-semibold text-gray-700 mb-2">생성된 파티가 없습니다</h3>
                   <p className="text-gray-500 mb-4">위에서 새 파티를 생성해보세요</p>
                   <div className="text-sm text-gray-400">
-                    딜러 3명 + 버퍼 1명의 최적 조합을 자동으로 찾아드립니다
+                      딜러 2명 + 버퍼 1명 + 공석 1명의 4인 파티를 자동 구성합니다
                   </div>
                 </div>
               ) : (
@@ -182,6 +254,8 @@ export default function PartyPage() {
                       key={party.id}
                       party={party}
                       onAutoFill={() => handleAutoFill(party.id)}
+                      onAutoFillAdvanced={() => handleAutoFillAdvanced(party.id)}
+                      onAutoFillWithLearning={() => handleAutoFillWithLearning(party.id)}
                       onDelete={() => deleteParty(party.id)}
                       onUpdateSlot={(slotId, character) => handleUpdateSlot(party.id, slotId, character)}
                       onRemoveCharacter={(slotId) => handleRemoveFromSlot(party.id, slotId)}

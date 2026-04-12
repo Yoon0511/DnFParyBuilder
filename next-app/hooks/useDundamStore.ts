@@ -73,8 +73,13 @@ export function useDundamStore() {
   };
 
   // 모든 캐릭터 목록
-  const allCharacters: ProcessedCharacter[] = Object.values(adventureStore)
-    .flatMap(adventure => adventure.characters)
+  const allCharacters: ProcessedCharacter[] = Object.entries(adventureStore)
+    .flatMap(([adventureName, adventure]) => 
+      adventure.characters.map(char => ({
+        ...char,
+        adventureName
+      }))
+    )
     .sort((a, b) => b.fame - a.fame);
 
   // 통계 데이터

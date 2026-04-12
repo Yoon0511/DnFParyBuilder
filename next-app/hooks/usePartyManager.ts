@@ -1,13 +1,50 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { ProcessedCharacter } from '../types/adventure';
 import { Party, PartySettings, PartyCompositionResult, DragItem } from '../types/party';
 import { autoComposeParty, updatePartySlot, validatePartyComposition } from '../utils/partyOptimizer';
+import { autoComposePartyAdvanced } from '../utils/partyOptimizer';
+import {
+  recommendPartyComposition,
+  analyzePartyPatterns,
+  findSimilarParties,
+  analyzePartyDiversity,
+  PartyRecommendation
+} from '../utils/partyLearner';
+
+const PARTIES_STORAGE_KEY = 'dnf-parties';
 
 export function usePartyManager(allCharacters: ProcessedCharacter[]) {
-  const [parties, setParties] = useState<Party[]>([]);
+  // localStorage에서 파티 데이터 로드
+  const loadPartiesFromStorage = useCallback(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const stored = localStorage.getItem(PARTIES_STORAGE_KEY);
+      return stored ? JSON.parse(stored) : [];
+    } catch (error) {
+      console.error('파티 데이터 로드 실패:', error);
+      return [];
+    }
+  }, []);
+
+  // localStorage에 파티 데이터 저장
+  const savePartiesToStorage = useCallback((parties: Party[]) => {
+    if (typeof window === 'undefined') return;
+    try {
+      localStorage.setItem(PARTIES_STORAGE_KEY, JSON.stringify(parties));
+    } catch (error) {
+      console.error('파티 데이터 저장 실패:', error);
+    }
+  }, []);
+
+  const [parties, setParties] = useState<Party[]>(loadPartiesFromStorage);
   const [selectedPartyId, setSelectedPartyId] = useState<string | null>(null);
+
+  // 파티 데이터가 변경될 때마다 localStorage에 저장
+  useEffect(() => {
+    savePartiesToStorage(parties);
+  }, [parties, savePartiesToStorage]);
 
   // 파티 추가
   const addParty = useCallback((settings: PartySettings) => {
@@ -52,6 +89,29 @@ export function usePartyManager(allCharacters: ProcessedCharacter[]) {
     }
 
     const result = autoComposeParty(allCharacters, party.settings, partyId);
+    
+    if (result.success && result.party) {
+      setParties(prev => prev.map(p => 
+        p.id === partyId ? result.party! : p
+      ));
+    }
+
+    return result;
+  }, [parties, allCharacters]);
+
+  // 고급 자동 파티 구성 (게임 데이터 학습 기반)
+  const autoFillPartyAdvanced = useCallback((partyId: string): PartyCompositionResult => {
+    const party = parties.find(p => p.id === partyId);
+    if (!party) {
+      return {
+        success: false,
+        party: null,
+        message: '파티를 찾을 수 없습니다.',
+        combinations: 0
+      };
+    }
+
+    const result = autoComposePartyAdvanced(allCharacters, party.settings, partyId);
     
     if (result.success && result.party) {
       setParties(prev => prev.map(p => 
@@ -124,6 +184,89 @@ export function usePartyManager(allCharacters: ProcessedCharacter[]) {
     );
   }, [parties, allCharacters]);
 
+  // 학습 기능: 파티 패턴에 기반해 새 파티 추천
+  const getLearnedRecommendation = useCallback((settings: PartySettings): PartyRecommendation | null => {
+    return recommendPartyComposition(allCharacters, settings, parties);
+  }, [parties, allCharacters]);
+
+  // 학습 기능: 비슷한 파티 찾기
+  const getLearnedSimilarParties = useCallback((partyId: string) => {
+    const targetParty = parties.find(p => p.id === partyId);
+    if (!targetParty) return [];
+    return findSimilarParties(targetParty, parties);
+  }, [parties]);
+
+  // 학습 기능: 현재 파티 구성의 다양성 분석
+  const getPartyDiversity = useCallback(() => {
+    return analyzePartyDiversity(parties);
+  }, [parties]);
+
+  // 학습 기능: 현재까지의 파티 패턴 분석
+  const getPartyPatterns = useCallback(() => {
+    return analyzePartyPatterns(parties);
+  }, [parties]);
+
+  // 학습 기반 자동 파티 구성 (사람의 패턴을 따라)
+  const autoFillPartyWithLearning = useCallback((partyId: string): PartyCompositionResult => {
+    const party = parties.find(p => p.id === partyId);
+    if (!party) {
+      return {
+        success: false,
+        party: null,
+        message: '파티를 찾을 수 없습니다.',
+        combinations: 0
+      };
+    }
+
+    // 충분한 학습 데이터가 있는지 확인
+    if (parties.length < 3) {
+      // 데이터 부족 시 기존 자동 구성 사용
+      return autoFillParty(partyId);
+    }
+
+    // 학습된 추천 가져오기
+    const recommendation = getLearnedRecommendation(party.settings);
+    
+    if (!recommendation) {
+      // 추천 실패 시 기존 자동 구성 사용
+      return autoFillParty(partyId);
+    }
+
+    // 추천된 캐릭터들로 파티 업데이트
+    let updatedParty = party;
+    const recommendedChars = recommendation.recommendedCharacters;
+
+    updatedParty.slots.forEach((slot, index) => {
+      if (slot.type === 'buffer') {
+        // 첫 번째 캐릭터는 버퍼
+        if (recommendedChars[0]) {
+          updatedParty = updatePartySlot(updatedParty, slot.id, recommendedChars[0]);
+        }
+      } else if (slot.type === 'dealer') {
+        // 나머지는 딜러
+        const dealerIndex = recommendedChars.findIndex((c, i) => i > 0 && i === index);
+        if (dealerIndex >= 0 && dealerIndex < recommendedChars.length) {
+          updatedParty = updatePartySlot(updatedParty, slot.id, recommendedChars[dealerIndex]);
+        }
+      }
+    });
+
+    setParties(prev => prev.map(p => (p.id === partyId ? updatedParty : p)));
+
+    return {
+      success: true,
+      party: updatedParty,
+      message: `학습된 패턴 기반 추천: ${recommendation.reason}`,
+      combinations: 0,
+      bestCombination: {
+        dealers: recommendedChars.filter((_, i) => i > 0),
+        buffer: recommendedChars[0]!,
+        totalDps: updatedParty.currentDps,
+        difference: Math.abs(updatedParty.currentDps - party.settings.targetDps)
+      }
+    };
+  }, [parties, autoFillParty, getLearnedRecommendation]);
+
   return {
     // 상태
     parties,
@@ -134,6 +277,7 @@ export function usePartyManager(allCharacters: ProcessedCharacter[]) {
     addParty,
     deleteParty,
     autoFillParty,
+    autoFillPartyAdvanced,
     handleCharacterDrop,
     removeCharacterFromSlot,
     setSelectedPartyId,
@@ -141,6 +285,13 @@ export function usePartyManager(allCharacters: ProcessedCharacter[]) {
     // 유틸리티
     validateParty,
     getPartyStats,
-    getAvailableCharacters
+    getAvailableCharacters,
+    
+    // 학습 기능
+    getLearnedRecommendation,
+    getLearnedSimilarParties,
+    getPartyDiversity,
+    getPartyPatterns,
+    autoFillPartyWithLearning
   };
 }

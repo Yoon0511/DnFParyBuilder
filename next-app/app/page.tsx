@@ -38,19 +38,28 @@ export default function Home() {
 
         {/* 시작 버튼 */}
         <div className="space-y-4">
-          <Link 
-            href="/adventure"
-            className="inline-block bg-blue-600 text-white px-8 py-4 rounded-lg text-lg font-semibold hover:bg-blue-700 transition-colors shadow-lg mr-4"
-          >
-            � 모험단 데이터 관리
-          </Link>
-          
-          <Link 
-            href="/party"
-            className="inline-block bg-purple-600 text-white px-8 py-4 rounded-lg text-lg font-semibold hover:bg-purple-700 transition-colors shadow-lg"
-          >
-            👥 파티 빌더
-          </Link>
+          <div className="flex flex-wrap justify-center gap-4">
+            <Link 
+              href="/adventure"
+              className="inline-block bg-blue-600 text-white px-8 py-4 rounded-lg text-lg font-semibold hover:bg-blue-700 transition-colors shadow-lg"
+            >
+              📥 모험단 데이터 관리
+            </Link>
+            
+            <Link 
+              href="/party"
+              className="inline-block bg-purple-600 text-white px-8 py-4 rounded-lg text-lg font-semibold hover:bg-purple-700 transition-colors shadow-lg"
+            >
+              👥 파티 빌더
+            </Link>
+            
+            <Link 
+              href="/parties"
+              className="inline-block bg-green-600 text-white px-8 py-4 rounded-lg text-lg font-semibold hover:bg-green-700 transition-colors shadow-lg"
+            >
+              📋 파티 목록
+            </Link>
+          </div>
           
           <div className="text-sm text-gray-500 mt-2">
             F12 → Network 탭 → Fetch/XHR 응답 복사 → 데이터 불러오기
